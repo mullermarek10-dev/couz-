@@ -1,0 +1,37 @@
+{
+  "entities": {
+    "Album": {
+      "title": "Album",
+      "description": "A photo album from a concert or event",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Name of the album" },
+        "date": { "type": "string", "format": "date", "description": "Date of the event" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "coverPhotoUrl": { "type": "string", "description": "URL of the cover photo" }
+      },
+      "required": ["title", "date", "createdAt"]
+    },
+    "Photo": {
+      "title": "Photo",
+      "description": "A photo inside an album",
+      "type": "object",
+      "properties": {
+        "albumId": { "type": "string", "description": "ID of the album this photo belongs to" },
+        "url": { "type": "string", "description": "URL of the image" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["albumId", "url", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/albums/{albumId}": {
+      "schema": { "$ref": "#/entities/Album" },
+      "description": "Stores albums"
+    },
+    "/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/Photo" },
+      "description": "Stores photos"
+    }
+  }
+}

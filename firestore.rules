@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: albums
+    // Document ID: auto-generated
+    // Fields:
+    //   - title: string (required, < 100 chars)
+    //   - date: string (required)
+    //   - createdAt: string (required)
+    //   - coverPhotoUrl: string (optional)
+    //   - googlePhotosUrl: string (optional)
+    //
+    // Collection: photos
+    // Document ID: auto-generated
+    // Fields:
+    //   - albumId: string (required)
+    //   - url: string (required)
+    //   - createdAt: string (required)
+    //
+    // ===============================================================
+
+    function isAuthenticated() {
+       return request.auth != null;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        (request.auth.token.email == "muller.marek10@gmail.com" && request.auth.token.email_verified == true);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidAlbum(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() < 100 &&
+             data.date is string && data.date.size() > 0 && data.date.size() < 50 &&
+             data.createdAt is string &&
+             (!('coverPhotoUrl' in data) || (data.coverPhotoUrl is string && data.coverPhotoUrl.size() < 1000)) &&
+             (!('googlePhotosUrl' in data) || (data.googlePhotosUrl == null || (data.googlePhotosUrl is string && data.googlePhotosUrl.size() < 1000)));
+    }
+
+    function isValidPhoto(data) {
+      return data.albumId is string && data.albumId.size() > 0 && data.albumId.size() < 100 &&
+             data.url is string && data.url.size() > 0 && data.url.size() < 1000 &&
+             data.createdAt is string;
+    }
+
+    match /albums/{albumId} {
+      allow read: if true;
+      allow create: if isAdmin() && hasOnlyAllowedFields(['title', 'date', 'createdAt', 'coverPhotoUrl', 'googlePhotosUrl']) && isValidAlbum(request.resource.data);
+      allow update: if isAdmin() && hasOnlyAllowedFields(['title', 'date', 'createdAt', 'coverPhotoUrl', 'googlePhotosUrl']) && isValidAlbum(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    
+    match /photos/{photoId} {
+      allow read: if true;
+      allow create: if isAdmin() && hasOnlyAllowedFields(['albumId', 'url', 'createdAt']) && isValidPhoto(request.resource.data);
+      allow update: if isAdmin() && hasOnlyAllowedFields(['albumId', 'url', 'createdAt']) && isValidPhoto(request.resource.data);
+      allow delete: if isAdmin();
+    }
+  }
+}
